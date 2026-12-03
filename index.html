@@ -1,0 +1,245 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>for you ♥</title>
+<style>
+  /* ============ UBAH DI SINI KALAU MAU GANTI WARNA DASAR ============ */
+  :root { --hue: 335; }
+  * { margin: 0; padding: 0; box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { width: 100%; height: 100%; overflow: hidden; background: #000; font-family: "Quicksand", "Poppins", system-ui, sans-serif; color: #fff; user-select: none; }
+
+  /* ---------- LOADING ---------- */
+  #loader { position: fixed; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 22px; background: #000; z-index: 50; transition: opacity 1.2s ease; cursor: pointer; }
+  #loader.hide { opacity: 0; pointer-events: none; }
+  .heart { width: 34px; height: 34px; position: relative; transform: rotate(-45deg); animation: beat 1.1s infinite; filter: drop-shadow(0 0 12px #ff4f9a) drop-shadow(0 0 24px #ff4f9a); }
+  .heart, .heart::before, .heart::after { background: #ff5fa2; }
+  .heart::before, .heart::after { content: ""; position: absolute; width: 34px; height: 34px; border-radius: 50%; }
+  .heart::before { top: -17px; left: 0; } .heart::after { left: 17px; top: 0; }
+  @keyframes beat { 0%,100% { transform: rotate(-45deg) scale(1); } 15% { transform: rotate(-45deg) scale(1.18); } 30% { transform: rotate(-45deg) scale(1); } 45% { transform: rotate(-45deg) scale(1.12); } }
+  .load-text { margin-top: 14px; font-size: 11px; letter-spacing: 6px; color: #ff6fae; text-shadow: 0 0 8px #ff4f9a; }
+  .bar { width: 150px; height: 2px; background: #2a0a18; border-radius: 2px; overflow: hidden; }
+  .bar i { display: block; height: 100%; width: 0; background: linear-gradient(90deg, #ff3d8b, #ff9cc8); box-shadow: 0 0 10px #ff4f9a; transition: width .2s; }
+  .dots span { display: inline-block; width: 4px; height: 4px; margin: 0 3px; border-radius: 50%; background: #ff5fa2; animation: dot 1.2s infinite; }
+  .dots span:nth-child(2) { animation-delay: .2s; } .dots span:nth-child(3) { animation-delay: .4s; }
+  @keyframes dot { 0%,100% { opacity: .2; transform: translateY(0); } 50% { opacity: 1; transform: translateY(-3px); } }
+  .tap { font-size: 12px; letter-spacing: 3px; color: #ffb3d4; opacity: 0; transition: opacity .8s; animation: blink 1.6s infinite; }
+  .tap.show { opacity: 1; }
+  @keyframes blink { 50% { opacity: .35; } }
+
+  /* ---------- SCENE 3D ---------- */
+  #scene { position: fixed; inset: 0; overflow: hidden; z-index: 0;
+    background: radial-gradient(ellipse at 50% 45%, hsla(var(--hue), 70%, 14%, 1) 0%, hsla(var(--hue), 60%, 6%, 1) 45%, #000 100%); }
+  #world { position: absolute; left: 50%; top: 50%; }
+  .item { position: absolute; left: 0; top: 0; white-space: nowrap; will-change: transform, opacity; }
+  .word { font-size: 26px; font-weight: 500; color: hsl(var(--hue), 90%, 72%); text-shadow: 0 0 10px hsla(var(--hue), 100%, 60%, .7); }
+  .photo { width: 120px; height: 120px; border-radius: 14px; overflow: hidden; background: hsl(var(--hue), 40%, 20%) center/cover no-repeat;
+    box-shadow: 0 0 18px hsla(var(--hue), 100%, 60%, .45), 0 0 0 1px hsla(0, 0%, 100%, .12); display: flex; align-items: center; justify-content: center; font-size: 46px; }
+  .vignette { position: fixed; inset: 0; pointer-events: none; background: radial-gradient(ellipse at center, transparent 40%, rgba(0,0,0,.75) 100%); z-index: 5; }
+
+  /* ---------- HATI SAAT DI-TAP ---------- */
+  .pop { position: fixed; pointer-events: none; z-index: 20; font-size: 22px; color: hsl(var(--hue), 100%, 70%); text-shadow: 0 0 10px hsl(var(--hue), 100%, 60%); animation: up 1.6s ease-out forwards; }
+  @keyframes up { to { transform: translate(var(--dx), -140px) scale(1.6); opacity: 0; } }
+
+  /* ---------- TOMBOL MUSIK ---------- */
+  #music { position: fixed; right: 18px; bottom: 18px; width: 42px; height: 42px; border-radius: 50%; z-index: 30; border: 1px solid hsla(var(--hue), 100%, 70%, .5);
+    background: rgba(0,0,0,.55); color: hsl(var(--hue), 100%, 72%); font-size: 18px; display: flex; align-items: center; justify-content: center; cursor: pointer;
+    box-shadow: 0 0 14px hsla(var(--hue), 100%, 60%, .5); }
+  #music.on { animation: spin 4s linear infinite; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  #music.off { opacity: .45; }
+
+  /* ---------- PESAN AKHIR ---------- */
+  #msg { position: fixed; left: 50%; top: 50%; transform: translate(-50%, -50%) scale(.9); z-index: 25; text-align: center; padding: 26px 28px; width: calc(100% - 32px); max-width: 520px;
+    background: rgba(0,0,0,.62); border-radius: 20px; box-shadow: 0 0 30px hsla(var(--hue), 100%, 60%, .25);
+    opacity: 0; pointer-events: none; transition: opacity 1.5s, transform 1.5s; }
+  #msg.show { opacity: 1; transform: translate(-50%, -50%) scale(1); }
+  #msg h1 { font-size: 30px; font-weight: 600; color: hsl(var(--hue), 100%, 80%); text-shadow: 0 0 18px hsl(var(--hue), 100%, 60%); margin-bottom: 10px; }
+  #msg p { font-size: 15px; line-height: 1.7; color: #f3dbe8; text-shadow: 0 0 8px #000; }
+</style>
+</head>
+<body>
+
+<div id="loader">
+  <div class="heart"></div>
+  <div class="load-text">LOADING MEMORIES</div>
+  <div class="bar"><i id="barFill"></i></div>
+  <div class="dots"><span></span><span></span><span></span></div>
+  <div class="tap" id="tap">tap untuk membuka ♥</div>
+</div>
+
+<div id="scene"><div id="world"></div></div>
+<div class="vignette"></div>
+<div id="msg"><h1 id="msgTitle"></h1><p id="msgText"></p></div>
+<div id="music" class="off" title="musik">♪</div>
+<audio id="song" loop preload="auto"></audio>
+
+<script>
+/* =====================================================================
+   PENGATURAN — CUKUP UBAH BAGIAN INI
+   ===================================================================== */
+const CONFIG = {
+  // Taruh foto di folder "foto/" lalu tulis namanya di sini (jpg/png/webp).
+  // Kalau foto belum ada, kotak akan tampil dengan emoji sebagai contoh.
+  photos: ["foto/1.jpeg", "foto/2.jpeg", "foto/3.jpeg", "foto/4.jpeg", "foto/5.jpeg"],
+
+  // Lagu (mp3) — taruh di folder yang sama. Kosongkan "" kalau tidak pakai musik.
+  music: "lagu.mp3",
+
+  // Kata-kata yang melayang
+  words: [
+    "you mean everything", "stay with me", "only you", "my favorite person",
+    "always on my mind", "my safe place", "forever", "i love you",
+    "always with you", "you are enough", "i miss you", "love u more",
+    "my heart is yours", "thank you for being you"
+  ],
+
+  // Pesan yang muncul setelah beberapa detik (kosongkan title untuk mematikan)
+  messageAfterSeconds: 6,
+  messageTitle: "Hai, Alyaa Cintaku ♥",
+  messageText: "Terima kasih sudah jadi bagian paling indah di hari-hariku. Semua kata di sini buat kamu.",
+
+  // Warna berganti pelan: pink → ungu → cyan → balik lagi. false = pink terus.
+  colorShift: true,
+};
+/* ===================================================================== */
+
+const world = document.getElementById('world');
+const loader = document.getElementById('loader');
+const song = document.getElementById('song');
+const musicBtn = document.getElementById('music');
+const FAR = -2600, NEAR = 300, CAM = 600; // CAM = jarak kamera; NEAR jauh di depan kamera supaya tidak kebesaran
+const items = [];
+let started = false;
+
+// cek foto mana yang benar-benar ada
+const photoOk = [];
+const emojis = ["💗", "🌸", "✨", "🫶", "💌"];
+const photoChecks = CONFIG.photos.map((src, i) => new Promise(res => {
+  const img = new Image();
+  img.onload = () => { photoOk[i] = src; res(); };
+  img.onerror = () => { photoOk[i] = null; res(); };
+  img.src = src;
+}));
+
+function rand(a, b) { return a + Math.random() * (b - a); }
+
+function makeItem(isPhoto, z) {
+  const el = document.createElement('div');
+  el.className = 'item ' + (isPhoto ? 'photo' : 'word');
+  // sembunyikan dulu sampai posisinya dihitung, supaya tidak muncul sekilas di tengah layar
+  el.style.opacity = '0';
+  el.style.visibility = 'hidden';
+  if (isPhoto) {
+    const idx = Math.floor(Math.random() * CONFIG.photos.length);
+    const src = photoOk[idx];
+    if (src) el.style.backgroundImage = `url("${src}")`;
+    else el.textContent = emojis[idx % emojis.length];
+    const s = rand(0.6, 1.15);
+    el.style.width = el.style.height = (120 * s) + 'px';
+  } else {
+    el.textContent = CONFIG.words[Math.floor(Math.random() * CONFIG.words.length)];
+    el.style.fontSize = rand(16, 30) + 'px';
+  }
+  world.appendChild(el);
+  const w = Math.max(innerWidth, 360);
+  let x = rand(-w * 0.9, w * 0.9), y = rand(-innerHeight * 0.9, innerHeight * 0.9);
+  // jauhkan dari tengah layar supaya tidak ada yang "nabrak" kamera di tengah
+  const minX = Math.min(w, innerWidth) * 0.28, minY = innerHeight * 0.22;
+  if (Math.abs(x) < minX && Math.abs(y) < minY) {
+    if (Math.random() < 0.5) x = (x < 0 ? -1 : 1) * rand(minX, w * 0.9);
+    else y = (y < 0 ? -1 : 1) * rand(minY, innerHeight * 0.9);
+  }
+  const it = { el, isPhoto, x, y, z: z ?? FAR, speed: rand(2.2, 4.2) };
+  items.push(it);
+  return it;
+}
+
+function reset(it) {
+  it.el.remove();
+  items.splice(items.indexOf(it), 1);
+  makeItem(Math.random() < 0.22, FAR);
+}
+
+// parallax dari jari / mouse / gyro
+let px = 0, py = 0, tx = 0, ty = 0;
+addEventListener('pointermove', e => { tx = (e.clientX / innerWidth - .5) * 2; ty = (e.clientY / innerHeight - .5) * 2; });
+addEventListener('deviceorientation', e => { if (e.gamma != null) { tx = Math.max(-1, Math.min(1, e.gamma / 30)); ty = Math.max(-1, Math.min(1, (e.beta - 45) / 30)); } });
+
+let hue = 335, t0 = performance.now();
+function loop(now) {
+  const dt = Math.min(50, now - (loop.last || now)); loop.last = now;
+  px += (tx - px) * 0.04; py += (ty - py) * 0.04;
+
+  if (CONFIG.colorShift) {
+    const s = (now - t0) / 1000;
+    hue =((335 - (1 - Math.cos(s / 10)) * 75) + 360) % 360; // 335 pink -> 185 cyan -> balik
+    // ganti warna cukup ~4x per detik (perubahannya pelan, mata tidak lihat bedanya) supaya ringan
+    if (now - (loop.lastHue || 0) > 250) { loop.lastHue = now; document.documentElement.style.setProperty('--hue', Math.round(hue)); }
+  }
+
+  for (let i = items.length - 1; i >= 0; i--) {
+    const it = items[i];
+    it.z += it.speed * dt * 0.12;
+    if (it.z > NEAR) { reset(it); continue; }
+    // muncul pelan dari jauh, hilang saat terlalu dekat
+    // yang masih jauh (berkumpul kecil di tengah) dibuat hampir tak terlihat, lalu muncul pelan
+    let far = Math.min(1, (it.z - FAR) / 1500); far = far * far;
+    const near = it.z > 0 ? 1 - it.z / NEAR : 1;
+    const op = Math.max(0, Math.min(1, far * near)) * (it.isPhoto ? 1 : 0.85);
+    // hanya ubah style kalau nilainya berubah (lebih ringan untuk browser)
+    const opS = op.toFixed(2), vis = op < 0.02 ? 'hidden' : 'visible';
+    if (opS !== it.opS) { it.opS = opS; it.el.style.opacity = opS; }
+    if (vis !== it.vis) { it.vis = vis; it.el.style.visibility = vis; }
+    // proyeksi 3D dihitung sendiri (tanpa 3D CSS) supaya urutan depan-belakang pasti benar & tidak kedip
+    const k = CAM / (CAM - it.z);
+    const sx = (it.x - px * 60) * k, sy = (it.y - py * 45) * k;
+    const zi = Math.round((it.z - FAR) / 10);
+    if (zi !== it.zi) { it.zi = zi; it.el.style.zIndex = zi; }
+    it.el.style.transform = `translate(-50%,-50%) translate(${sx.toFixed(1)}px, ${sy.toFixed(1)}px) scale(${k.toFixed(3)})`;
+  }
+  requestAnimationFrame(loop);
+}
+
+function start() {
+  if (started) return; started = true;
+  loader.classList.add('hide');
+  const count = innerWidth < 700 ? 40 : 60;
+  for (let i = 0; i < count; i++) makeItem(Math.random() < 0.22, rand(FAR, NEAR * 0.6));
+  requestAnimationFrame(loop);
+  if (CONFIG.music) { song.src = CONFIG.music; playMusic(); } else musicBtn.style.display = 'none';
+  if (CONFIG.messageTitle) setTimeout(() => {
+    document.getElementById('msgTitle').textContent = CONFIG.messageTitle;
+    document.getElementById('msgText').textContent = CONFIG.messageText;
+    const m = document.getElementById('msg'); m.classList.add('show');
+    setTimeout(() => m.classList.remove('show'), 9000);
+  }, CONFIG.messageAfterSeconds * 1000);
+  // iOS butuh izin untuk gyro
+  if (window.DeviceOrientationEvent && DeviceOrientationEvent.requestPermission) DeviceOrientationEvent.requestPermission().catch(() => {});
+}
+
+function playMusic() { song.play().then(() => { musicBtn.className = 'on'; }).catch(() => { musicBtn.className = 'off'; }); }
+musicBtn.addEventListener('click', e => { e.stopPropagation(); if (song.paused) playMusic(); else { song.pause(); musicBtn.className = 'off'; } });
+
+// tap layar = hati kecil beterbangan
+addEventListener('pointerdown', e => {
+  if (!started) return;
+  for (let i = 0; i < 5; i++) {
+    const h = document.createElement('div'); h.className = 'pop'; h.textContent = '♥';
+    h.style.left = e.clientX - 10 + 'px'; h.style.top = e.clientY - 12 + 'px';
+    h.style.setProperty('--dx', rand(-60, 60) + 'px'); h.style.animationDelay = i * 0.08 + 's';
+    document.body.appendChild(h); setTimeout(() => h.remove(), 2000);
+  }
+});
+
+// animasi loading lalu tunggu tap (tap dibutuhkan supaya musik boleh diputar browser)
+let p = 0; const fill = document.getElementById('barFill');
+const timer = setInterval(() => {
+  p = Math.min(100, p + rand(2, 7)); fill.style.width = p + '%';
+  if (p >= 100) { clearInterval(timer); Promise.all(photoChecks).then(() => document.getElementById('tap').classList.add('show')); }
+}, 90);
+loader.addEventListener('click', () => { if (p >= 100) start(); });
+</script>
+</body>
+</html>
